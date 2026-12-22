@@ -9,8 +9,6 @@
 #include <cstdint>
 #include <sys/types.h>
 
-Preferences preferences;
-
 String readSerialString() {
     while (!Serial.available()) {
         delay(10);
@@ -22,9 +20,11 @@ String readSerialString() {
 
 LasertagDevice::LasertagDevice(String serverIP, int port){
 
-    _serverIP = serverIP;
+    _serverIP.fromString(serverIP);
     _port = port;
+}
 
+bool LasertagDevice::connectWifi() {
     preferences.begin("lasertag-wlan", false);
 
     String ssid = preferences.getString("ssid", "");
@@ -75,11 +75,14 @@ LasertagDevice::LasertagDevice(String serverIP, int port){
         Serial.println("\nMit WLAN verbunden.");
         Serial.print("IP: ");
         Serial.println(WiFi.localIP());
+        _id = WiFi.localIP()[3];
+        return true;
     } else {
         Serial.println("\nZeitüberschreitung beim Verbinden mit WLAN!");
+        return false;
     }
+    Serial.println("\n");
 }
-
 
 void LasertagDevice::sync(const uint8_t type){
 
@@ -109,7 +112,7 @@ void LasertagDevice::sendUDP(const uint8_t event_type, const uint8_t* message, c
     uint8_t header[headerSize];
     header[0] = event_type;
     header[1] = _packetCount & 0xFF;
-    header[2] = _packetCount >> 8 & 0xFF;
+    header[2] = (_packetCount >> 8) & 0xFF;
     header[3] = 0x0 & 0xFF;
 
     header[4] = millis() & 0xFF;
@@ -117,15 +120,17 @@ void LasertagDevice::sendUDP(const uint8_t event_type, const uint8_t* message, c
     header[6] = millis() >> 16 & 0xFF;
     header[7] = millis() >> 24 & 0xFF;
 
-    uint8_t* payload = new uint8_t[headerSize + messageSize];
+    uint8_t payload[headerSize + messageSize];
     memcpy(payload, header, headerSize);
     memcpy(payload + headerSize, message, messageSize);
 
-    _udp.beginPacket(_serverIP.c_str(), _port);
+    _udp.beginPacket(_serverIP, _port);
     _udp.write(payload, headerSize + messageSize);
     _udp.endPacket();
 
     _packetCount++;
+}
 
-    delete[] payload;
+uint8_t LasertagDevice::getID(){
+    return _id;
 }

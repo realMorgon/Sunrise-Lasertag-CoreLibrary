@@ -1,9 +1,13 @@
 #ifndef LASERTAG_CORE_H
 #define LASERTAG_CORE_H
 
+#include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <cstdint>
+#include <Preferences.h>
+#include <sys/types.h>
+
 
 String readSerialString();
 
@@ -12,14 +16,19 @@ private:
     WiFiUDP _udp;
 
     byte _mac[6];
+    uint8_t _id;
 
-    String _serverIP;
+    IPAddress _serverIP;
     int _port;
 
     int _packetCount;
 
+    Preferences preferences;
+
 public:
     LasertagDevice(String serverIP, int port);
+
+    uint8_t getID();
 
     bool connectWifi();
     void sync(const uint8_t type);
