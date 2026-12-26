@@ -22,6 +22,7 @@ LasertagDevice::LasertagDevice(String serverIP, int port){
 
     _serverIP.fromString(serverIP);
     _port = port;
+    _packetCount = 0;
 }
 
 bool LasertagDevice::connectWifi() {
@@ -76,6 +77,7 @@ bool LasertagDevice::connectWifi() {
         Serial.print("IP: ");
         Serial.println(WiFi.localIP());
         _id = WiFi.localIP()[3];
+        if (!_udp.begin(9999)) Serial.println("UDP begin fehlgeschlagen");
         return true;
     } else {
         Serial.println("\nZeitüberschreitung beim Verbinden mit WLAN!");
@@ -103,6 +105,7 @@ void LasertagDevice::sync(const uint8_t type){
 
 
     sendUDP(0x01, message, message_len);
+    Serial.println("Sync Anfrage gesendet");
 }
 
 void LasertagDevice::sendUDP(const uint8_t event_type, const uint8_t* message, const int messageSize){
@@ -129,6 +132,21 @@ void LasertagDevice::sendUDP(const uint8_t event_type, const uint8_t* message, c
     _udp.endPacket();
 
     _packetCount++;
+}
+
+void LasertagDevice::processUDP(){
+    if (_udp.parsePacket() <= 0) return;
+
+    uint8_t msg[3];
+    int len = _udp.read(msg, sizeof(msg));
+
+    if (msg[0] == 0x02 && len == 3) {
+        uint16_t counter = msg[1] | (msg[2] << 8);
+        _packetCount = counter + 1;
+
+        Serial.print("Packet Counter aktualisiert. Nächstes Packet: ");
+        Serial.println(_packetCount);
+    }
 }
 
 uint8_t LasertagDevice::getID(){

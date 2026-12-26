@@ -34,6 +34,8 @@ public:
     void sync(const uint8_t type);
 
     void sendUDP(const uint8_t event_type, const uint8_t* message, const int messageSize);
+
+    void processUDP();
 };
 
 enum LasertagEvent : uint8_t {
